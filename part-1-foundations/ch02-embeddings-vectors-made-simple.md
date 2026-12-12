@@ -37,7 +37,7 @@ You do not need the "best model on the leaderboard". You need the model that is 
 
 | Question | Why it matters |
 |---|---|
-| **Hosted API or self-hosted?** | Hosted (e.g., models in Microsoft Foundry, Amazon Bedrock, Vertex AI, or vendors such as OpenAI, Cohere, Voyage) is easy. Self-hosted open models keep data in your network and avoid per-call fees, but you run GPUs/CPUs. |
+| **Hosted API or self-hosted?** | Hosted (e.g., models in Microsoft Foundry, Amazon Bedrock, Google Vertex AI, or vendors such as OpenAI, Cohere, Voyage) is easy. Self-hosted open models keep data in your network and avoid per-call fees, but you run GPUs/CPUs. |
 | **How many dimensions?** | More dimensions can mean better quality but more storage and RAM. 1,536 floats ≈ 6 KB per vector before compression. |
 | **Language and domain** | A general English model may struggle with legal, medical, code, or multilingual content. Test it. |
 | **Max input length** | Long inputs get cut off (truncated). This affects how you chunk documents. |
@@ -52,7 +52,7 @@ We rarely embed a whole 80-page PDF as one vector — its meaning would be a blu
 
 | Chunking approach | How it works | Good for | Watch out |
 |---|---|---|---|
-| **Fixed size** | Every N tokens, with some overlap | Quick start | Splits sentences and tables awkwardly |
+| **Fixed size** | Every N **tokens** (a token is a small piece of text, roughly three-quarters of an English word), with some overlap | Quick start | Splits sentences and tables awkwardly |
 | **Structure-aware** | Split by headings, sections, list items, table rows | Manuals, policies, wikis | Needs a decent document parser |
 | **Semantic** | Split where the topic changes | Long free-form text | Slower, harder to debug |
 | **Parent–child** | Search small chunks, but return the bigger parent section to the LLM | RAG answers that need context | More storage and logic |
@@ -61,8 +61,8 @@ We rarely embed a whole 80-page PDF as one vector — its meaning would be a blu
 
 ## 2.6 Beyond plain text
 
-- **Sparse vectors:** mostly zeros, one slot per word. They behave like smart keyword search and are used in hybrid setups (e.g., BM25-style or learned sparse models like SPLADE).
-- **Multi-vector / late interaction:** keep one vector per *token* instead of one per chunk. More accurate on hard queries; much more storage (Vespa and some vector DBs support this).
+- **Sparse vectors:** lists that are mostly zeros, with one slot per word. They behave like smart keyword search and are used in hybrid setups (for example BM25-style scoring or *learned sparse* models such as SPLADE, which learn which words matter). Normal embeddings, where every slot holds a number, are called **dense** vectors.
+- **Multi-vector / late interaction:** keep one vector per *token* (roughly, per word piece) instead of one per chunk. It is more accurate on hard queries but uses much more storage (Vespa and some vector DBs support it).
 - **Multimodal embeddings:** text and images in the same "map", so a text question can find a photo or diagram.
 
 ## 2.7 Takeaways for architects

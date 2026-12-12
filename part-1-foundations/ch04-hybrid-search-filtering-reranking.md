@@ -6,17 +6,17 @@
 
 ```mermaid
 flowchart LR
-    Q[User question] --> U[Who is the user?<br/>groups, tenant, region]
-    U --> F[Build security and<br/>metadata filter]
-    Q --> E[Create query embedding]
-    F --> K[Keyword search BM25<br/>with filter]
-    F --> V[Vector search ANN<br/>with filter]
+    Q["User question"] --> U["Who is the user?<br/>(groups, tenant, region)"]
+    U --> F["Build security and<br/>metadata filter"]
+    Q --> E["Create query embedding"]
+    F --> K["Keyword search (BM25)<br/>with filter"]
+    F --> V["Vector search (ANN)<br/>with filter"]
     E --> V
-    K --> M[Merge lists<br/>RRF or weighted]
+    K --> M["Merge lists<br/>(RRF or weighted)"]
     V --> M
-    M --> R[Rerank top 30-50<br/>cross-encoder]
-    R --> T[Top 5-10 chunks<br/>with citations]
-    T --> L[LLM writes answer<br/>grounded in chunks]
+    M --> R["Rerank top 30-50<br/>(cross-encoder)"]
+    R --> T["Top 5-10 chunks<br/>with citations"]
+    T --> L["LLM writes answer<br/>grounded in chunks"]
 ```
 
 *Figure 4.1 — A typical hybrid retrieval pipeline (original Mermaid diagram).*
@@ -33,7 +33,11 @@ Filters do three jobs:
 2. **Relevance** — "only current policies", "only product X".
 3. **Speed** — searching a smaller slice is cheaper.
 
-**RBAC (Role-Based Access Control)** means permissions come from roles or groups (e.g., *Finance-Readers*). In retrieval, we usually copy each document's allowed groups into the chunk's metadata, then filter by the user's groups at query time. Some platforms can do this natively. For example, Azure AI Search can filter results by Microsoft Entra user and group IDs. It can also respect Microsoft Purview sensitivity labels. (Some of these features are still in preview as of late 2026, so check the docs.)
+**RBAC (Role-Based Access Control)** means permissions come from roles or groups (for example, *Finance-Readers*) instead of being set person by person. An **ACL (Access Control List)** is the list attached to one document that says who may read it.
+
+In retrieval, we usually copy each document's allowed groups into the chunk's metadata. Then, at query time, we filter by the groups the current user belongs to.
+
+Some platforms can do this natively. For example, Azure AI Search can filter results using **Microsoft Entra ID** (Microsoft's identity service, where your users and groups live) user and group IDs. It can also respect **Microsoft Purview** sensitivity labels (Purview is Microsoft's data-governance suite; a label is a tag such as "Confidential" on a file). **Status as of Dec 2026:** document-level permission filtering for common sources is generally available, but Purview label enforcement is still in **preview**. Check the docs before you rely on it.
 
 > **Watch-out:** permissions change. If someone leaves the Finance group today, your index must stop returning Finance documents to them today — not after next week's re-index. Design a **permission sync** path separate from the content re-embedding path.
 

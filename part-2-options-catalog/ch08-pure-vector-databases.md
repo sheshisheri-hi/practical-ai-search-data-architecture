@@ -17,7 +17,7 @@ The cost: **data duplication**. Your source of truth stays somewhere else, so yo
 
 ### 8.1 Qdrant
 
-**What it is:** An open-source (Apache 2.0) vector database written in Rust. It stores vectors with a JSON **payload** (metadata) and is known for strong **filtered search**, dense + sparse **hybrid search** with RRF or DBSF fusion, and several quantization options.
+**What it is:** An open-source (Apache 2.0) vector database written in Rust. It stores vectors with a JSON **payload** (metadata) and is known for strong **filtered search**, **hybrid search** that mixes *dense* vectors (normal embeddings) with *sparse* vectors (keyword-style), merged with RRF or DBSF (distribution-based score fusion — a score-based way to merge lists), plus several quantization options.
 
 **Verified facts (checked Dec 2026):**
 - Supports payload-based multitenancy for many small tenants and **tiered multitenancy** (dedicated shards for large tenants with promotion).
@@ -27,7 +27,7 @@ The cost: **data duplication**. Your source of truth stays somewhere else, so yo
 | Pros (strengths) | Cons (limitations & watch-outs) |
 |---|---|
 | Excellent filtering and multi-tenancy design. | Another system to secure, back up and keep in sync with your source data. |
-| Simple to run (single binary / container) yet scales to distributed clusters. | RBAC in self-hosted mode is JWT/API-key based — enterprise SSO features mostly in cloud tiers. |
+| Simple to run (single binary / container) yet scales to distributed clusters. | Self-hosted access control uses API keys or JWTs (signed login tokens) — enterprise single sign-on features are mostly in the cloud tiers. |
 | Native sparse vectors → real hybrid search in one engine. | Not a full search engine (fewer text-analysis features than Elastic). |
 | Fast, memory-efficient Rust core; good docs. |  |
 | Can run in your own Kubernetes for data control. |  |
@@ -42,7 +42,7 @@ The cost: **data duplication**. Your source of truth stays somewhere else, so yo
 **What it is:** **Milvus** is an open-source (Apache 2.0, LF AI & Data) vector database designed for very large scale, with separate compute and storage tiers and many index types (HNSW, IVF, DiskANN, GPU indexes). **Zilliz Cloud** is the managed service from the Milvus creators.
 
 **Verified facts (checked Dec 2026):**
-- Milvus 2.6 added **RaBitQ** 1-bit quantization and **tiered storage** (hot data in memory/SSD, cold data in object storage).
+- Milvus 2.6 added **RaBitQ** (a 1-bit compression method, similar to binary quantization in Chapter 3) and **tiered storage** (hot data in memory/SSD, cold data in object storage).
 - Deployment modes: Milvus Lite (embedded), Standalone, Distributed (Kubernetes).
 
 | Pros (strengths) | Cons (limitations & watch-outs) |
@@ -78,15 +78,15 @@ The cost: **data duplication**. Your source of truth stays somewhere else, so yo
 **What it is:** A proprietary, fully managed vector database. Its **serverless** architecture separates storage (object storage) from compute, so you pay for usage rather than fixed nodes. It also offers **integrated inference** (embedding and reranking models behind the same API).
 
 **Verified facts (checked Dec 2026):**
-- **Dedicated read nodes** for predictable high-QPS reads were introduced in public preview (Dec 2025).
-- **BYOC** places the data plane in your own cloud account (vendor docs list AWS/GCP, with Azure noted in some sources — confirm for your region).
+- **Dedicated read nodes** (reserved servers for steady, high query-per-second (QPS) reads) were introduced in public preview (Dec 2025) — confirm current status.
+- **BYOC** ("bring your own cloud") runs the data part of the service inside your own cloud account (vendor docs list AWS/GCP, with Azure noted in some sources — confirm for your region).
 - Hosted rerank models are available via integrated inference.
 
 | Pros (strengths) | Cons (limitations & watch-outs) |
 |---|---|
 | Zero infrastructure to operate; fast to production. | Closed source; no self-hosting except BYOC. |
 | Usage-based pricing is friendly for spiky or small workloads. | Costs can rise with heavy, steady query volume — model it. |
-| Namespaces for simple multi-tenancy. | Data leaves your cloud unless you use BYOC/private networking. |
+| Namespaces (separate sections of one index) for simple multi-tenancy. | Data leaves your cloud unless you use BYOC/private networking. |
 | Integrated embed + rerank reduces moving parts. | Fewer relational/keyword features than databases or search engines. |
 
 - **Operational complexity & cost profile:** Very low operations; cost is usage-based (reads, writes, storage).
@@ -111,7 +111,7 @@ The cost: **data duplication**. Your source of truth stays somewhere else, so yo
 
 ### 8.6 Vespa
 
-**What it is:** An open-source (Apache 2.0) search and serving engine that originated at Yahoo. It combines lexical, vector, structured filtering and **machine-learned ranking** (including ONNX models and multi-vector / late-interaction) in one distributed system, scaling to billions of documents.
+**What it is:** An open-source (Apache 2.0) search and serving engine that originated at Yahoo. It combines keyword search, vector search, structured filtering and **machine-learned ranking** in one distributed system that scales to billions of documents. It can run ML models in the common ONNX format and supports multi-vector (late-interaction) ranking (see Chapter 2).
 
 | Pros (strengths) | Cons (limitations & watch-outs) |
 |---|---|
@@ -129,8 +129,8 @@ The cost: **data duplication**. Your source of truth stays somewhere else, so yo
 **What it is:** A managed, **object-storage-native** search engine: object storage (like S3) is the durable source of truth, and stateless query nodes cache hot data on SSD and in memory. It supports vector and full-text search and is designed for very large, many-namespace workloads at low storage cost.
 
 **Verified facts (checked Dec 2026):**
-- Writes go to a write-ahead log and are indexed asynchronously; not-yet-indexed data is still searchable via exhaustive search.
-- Uses a centroid-based ANN index (SPFresh-style) designed to minimise object-storage round trips.
+- Writes go to a write-ahead log (a durable journal of changes) and are indexed in the background; data that is not yet indexed is still searchable by scanning it exhaustively.
+- Uses a cluster-centre-based ANN index (SPFresh-style, which allows the index to be updated without full rebuilds) designed to minimise slow trips to object storage.
 
 | Pros (strengths) | Cons (limitations & watch-outs) |
 |---|---|

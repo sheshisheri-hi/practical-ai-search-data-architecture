@@ -4,7 +4,10 @@
 
 ![Tiers and recommended stacks](../assets/images/06-smb-midmarket-enterprise-tiers.png)
 
-*Figure 12.1 — Illustrative planning guide by tier (original chart; not hard limits).*
+*Figure 12.1 — Illustrative planning guide by tier (original chart; not hard limits). Microsoft Foundry was previously called Azure AI Foundry.*
+
+> **Quick decoder for the acronyms in this chapter:**
+> **SOC 2** — an audit report that shows a company handles customer data safely. **GDPR** — the EU privacy law. **HIPAA** — the US health-data privacy law. **SOX** — US rules for financial reporting. **EU AI Act** — the EU law on risky AI systems. **EU CRA (Cyber Resilience Act)** — EU rules for the security of products with digital parts. **SRE** — site reliability engineer (keeps services running). **DLP** — data-loss prevention. **DSPM** — Data Security Posture Management (a view of where sensitive data lives). **FinOps** — tracking and controlling cloud spend. **IaC** — Infrastructure as Code (cloud setup written as files). **Blue/green** — keep the old and new version side by side and switch over.
 
 ## 12.1 Startup / Small SMB blueprint
 
@@ -13,8 +16,8 @@
 **Recommended stack:**
 - **Database:** managed PostgreSQL with `pgvector` (or Azure SQL vectors if you are a Microsoft shop). Use full-text + vector hybrid in SQL.
 - **Embeddings & LLM:** one hosted model provider (e.g., via Microsoft Foundry or another API).
-- **Quick win:** **MindsDB** to query scattered SaaS/DB sources without building ETL for each.
-- **Local / desktop:** LanceDB or sqlite-vec for offline features.
+- **Quick win:** **MindsDB** (open-source federated query engine; its company's commercial product is now called MindsHub) to query scattered SaaS/DB sources without building a copy-the-data (ETL) pipeline for each.
+- **Local / desktop:** LanceDB or sqlite-vec for offline features (sqlite-vec is pre-1.0, so use it for small data).
 - **Evals:** a simple golden-set script in CI (Chapter 5).
 
 **Security minimums:** tenant/user filters in SQL (row-level security), secrets in a vault, no customer data in prompt logs without consent.
@@ -29,7 +32,7 @@
 - **Retrieval:** a hybrid engine — **Azure AI Search** (Azure), **OpenSearch/Elasticsearch** (multi-cloud or AWS) — or a vector DB such as **Qdrant/Weaviate** when filtering and multi-tenancy dominate.
 - **Reranking:** managed semantic ranker or a hosted/self-hosted cross-encoder.
 - **Pipelines:** event-driven ingestion (document change → chunk → embed → upsert) and a **separate permission-sync** path.
-- **Zero-downtime re-indexing:** build a new index (blue/green), test with the golden set, switch an alias, keep the old one for rollback.
+- **Zero-downtime re-indexing:** build a new index next to the old one (blue/green), test it with the golden set, switch an **alias** (a pointer name that apps use) to the new index, and keep the old one for rollback.
 - **Cost guardrails:** per-tenant usage metering, caching (Redis semantic cache), and budgets/alerts.
 
 **Security:** tenant isolation tested in evals, per-tenant encryption keys where contracts demand it, audit logs of retrieved document IDs.
@@ -41,8 +44,8 @@
 **Typical situation:** multiple teams, central platform, 50M+ chunks across domains, HIPAA / SOX / GDPR / EU AI Act / EU Cyber Resilience Act (CRA) obligations, data residency.
 
 **Recommended stack:**
-- **Platform:** **Microsoft Foundry** (Foundry Models, Agent Service, Foundry IQ).
-- **Retrieval:** **Azure AI Search** for documents (hybrid + semantic ranker, document-level ACL with Entra, Purview label enforcement where available); **Cosmos DB DiskANN** for app data, chat history and agent memory; **Milvus/Zilliz** or **YugabyteDB** where scale or multi-region needs demand.
+- **Platform:** **Microsoft Foundry (formerly Azure AI Foundry)** — Foundry Models, Agent Service and Foundry IQ.
+- **Retrieval:** **Azure AI Search** for documents (hybrid + semantic ranker, document-level ACL with Entra ID, and Purview label enforcement, which is still preview as of Dec 2026); **Cosmos DB DiskANN** for app data, chat history and agent memory; **Milvus/Zilliz** or **YugabyteDB** where scale or multi-region needs demand.
 - **Knowledge graph:** **Neo4j / GraphRAG** only for domains where relationships drive the questions (assets, supply chain, fraud, engineering systems).
 - **Governance:** Microsoft Purview (classification, DLP, DSPM for AI), central model gateway (Azure API Management) for quotas, logging and policy.
 - **Network:** private endpoints only, no public access, customer-managed keys where required.
@@ -60,7 +63,7 @@
 | Tier | AWS-first | GCP-first |
 |---|---|---|
 | SMB | RDS/Aurora PostgreSQL + pgvector | Cloud SQL / AlloyDB + pgvector |
-| Mid-Market | Amazon OpenSearch Service + Bedrock Knowledge Bases | Vertex AI Search or Vector Search + RAG Engine |
+| Mid-Market | Amazon OpenSearch Service + Bedrock Knowledge Bases | Vertex AI Search or Vertex AI Vector Search + RAG Engine |
 | Enterprise | Bedrock + AgentCore + OpenSearch / Aurora / S3 Vectors | Vertex AI / Gemini Enterprise + Vector Search + BigQuery |
 
 ## Takeaways for architects

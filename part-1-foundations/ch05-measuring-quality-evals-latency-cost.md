@@ -71,6 +71,8 @@ When comparing databases in Part II, compare **total cost of ownership (TCO)**, 
 
 ## 5.7 Make evals part of CI/CD
 
+**CI/CD** is the automatic pipeline that builds, tests and ships your code on every change. Add your evals to it.
+
 - Run the golden set on every pull request that touches chunking, embeddings, prompts, indexes or the database.
 - **Fail the build** if Recall@10 or faithfulness drops beyond an agreed threshold, or if any security test leaks.
 - Track trends on a dashboard. Small regressions add up.

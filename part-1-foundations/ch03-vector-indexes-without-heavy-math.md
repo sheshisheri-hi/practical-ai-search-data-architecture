@@ -20,18 +20,18 @@ But at 10 million or 1 billion vectors, comparing against everything for every q
 ### IVF — Inverted File (clustering)
 - **How it works:** group vectors into clusters (like neighbourhoods). At query time, only search the few clusters closest to the question. The number of clusters searched is often called **nprobe**.
 - **Good:** low memory, simple, scales well; pairs well with compression.
-- **Bad:** needs a "training" step on sample data; recall drops if data drifts or nprobe is too low.
+- **Bad:** needs a "training" step on sample data (the system learns where the clusters should be); recall drops if your data changes a lot over time or `nprobe` is too low.
 
 ### HNSW — Hierarchical Navigable Small World (graph)
 - **How it works:** each vector is linked to its close neighbours, in several layers — like a highway network with motorways (top layer), main roads, and local streets (bottom layer). A search starts on the motorway and zooms in.
 - **Good:** very fast and accurate; the default in most databases (pgvector, Qdrant, Weaviate, Redis, OpenSearch, Elasticsearch and more).
 - **Bad:** the graph usually lives in **RAM**, so memory cost grows quickly; building it is slower; heavy deletes can degrade it.
-- **Key knobs:** `M` (links per node), `ef_construction` (build effort), `ef_search` (query effort — higher = better recall, slower).
+- **Key knobs (settings you can tune):** `M` (how many links each node has), `ef_construction` (how much effort is spent when building the graph) and `ef_search` (how much effort is spent per query — higher means better recall but slower answers).
 
 ### DiskANN (SSD-friendly graph)
 - **How it works:** a graph index designed (originally by Microsoft Research) to keep most of the data on fast **SSD** instead of RAM, with a small compressed copy in memory to guide the search.
 - **Good:** much lower memory cost for very large collections; strong recall and latency.
-- **Where you will meet it:** Azure Cosmos DB, Azure SQL / SQL Server 2025, Azure Database for PostgreSQL (`pg_diskann`), and `pgvectorscale`'s StreamingDiskANN for PostgreSQL.
+- **Where you will meet it:** Azure Cosmos DB, Azure SQL, SQL Server 2025 (where the vector index is still a **preview** feature as of Dec 2026 — see Chapter 6), Azure Database for PostgreSQL (`pg_diskann`), and `pgvectorscale`'s StreamingDiskANN for PostgreSQL.
 
 ### Quantization (compression add-on)
 **Quantization** stores each vector with fewer bits — like saving a photo as a smaller JPEG.
@@ -65,7 +65,7 @@ Real queries almost always have filters: *"only documents from tenant 42"*, *"on
 
 - **Post-filtering:** search first, filter after. Risk: you ask for the top 10, filter removes 9, and the user sees 1 result.
 - **Pre-filtering:** filter first, then search inside the subset. Accurate, but can be slow if the subset is huge or the index cannot cooperate.
-- **Filter-aware search:** modern engines (e.g., Qdrant, Weaviate, Milvus, pgvector 0.8+ iterative scans, pgvectorscale, Cosmos DB, Azure AI Search) keep searching until enough results pass the filter.
+- **Filter-aware search:** modern engines keep searching until enough results pass the filter. Examples: Qdrant, Weaviate, Milvus, pgvector 0.8+ ("iterative scans"), pgvectorscale, Cosmos DB and Azure AI Search.
 
 **Test your filters with realistic selectivity** (e.g., a tenant that owns 0.1% of the data). This is where many "fast in the demo" systems fall over.
 

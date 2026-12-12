@@ -20,7 +20,7 @@ Every technology in Part II uses the same template so you can compare them fairl
 
 ## Why "operational databases" first?
 
-An **operational database** is the database your applications already read and write every day (orders, customers, tickets). Adding vector search *inside* it gives you:
+An **operational database** is the database your applications already read and write every day (orders, customers, tickets). It handles **OLTP** — many small, fast reads and writes from a live app. Adding vector search *inside* it gives you:
 
 - **One copy of the data** — no sync pipeline to break.
 - **One security model** — the same users, roles and row-level rules.
@@ -57,25 +57,26 @@ The trade-off: general-purpose databases are rarely the *fastest* or *most featu
 
 **What it is:** Microsoft's relational database now has a native **`VECTOR`** data type and functions such as `VECTOR_DISTANCE`, plus a **DiskANN-based vector index** (`CREATE VECTOR INDEX`) and `VECTOR_SEARCH` for approximate search.
 
-**Verified facts (checked Dec 2026):**
-- In **SQL Server 2025** the `VECTOR` type and vector functions are generally available; `CREATE VECTOR INDEX` / `VECTOR_SEARCH` (DiskANN) were still **preview** features requiring `PREVIEW_FEATURES = ON` per Microsoft Learn.
-- Microsoft announced **DiskANN vector index and vector search as generally available in Azure SQL** (Azure SQL Dev Corner blog) — check which Azure SQL offerings and regions your workload uses.
+**Verified facts (checked Dec 2026 against Microsoft Learn):**
+- In **SQL Server 2025** the `VECTOR` type and vector functions are generally available (GA), but `CREATE VECTOR INDEX` / `VECTOR_SEARCH` (the DiskANN index) is still a **preview** feature that needs `PREVIEW_FEATURES = ON`. Preview features can change and are not recommended as the foundation of a regulated production system.
+- The vector index and `VECTOR_SEARCH` are **GA in Azure SQL Database, SQL database in Fabric, and Azure SQL Managed Instance** on the *Always-up-to-date* update policy. Managed Instance on the *SQL Server 2025* update policy follows the preview status of SQL Server 2025.
+- **Rule of thumb:** for production ANN search today, Azure SQL Database is the safer Microsoft choice; on-premises SQL Server 2025 should use exact search (or accept preview risk).
 
 | Pros (strengths) | Cons (limitations & watch-outs) |
 |---|---|
-| Natural choice for .NET / Microsoft shops: T-SQL, existing backups, HA, auditing, Always Encrypted, and Entra ID auth. | Approximate vector index on SQL Server 2025 is still preview at time of writing — plan exact search or wait for GA for production on-prem. |
+| Natural choice for .NET / Microsoft shops: T-SQL, existing backups, **HA** (high availability — keeps running if a server fails), auditing, **Always Encrypted** (encrypts sensitive columns so even admins cannot read them), and Microsoft Entra ID sign-in. | The approximate vector index on SQL Server 2025 is still **preview** (Dec 2026) — use exact search or wait for GA for production on-prem. It is GA in Azure SQL Database. |
 | Join vectors with relational data in one query; no extra system to secure. | Full-text + vector hybrid ranking needs more hand-written SQL than in dedicated search engines. |
 | DiskANN keeps memory needs lower than RAM-only graph indexes. | Licensing cost (per-core) can be significant at scale. |
 | Works on-premises (SQL Server 2025) and in Azure — helpful for hybrid and regulated estates. | Smaller vector-search community and fewer examples than Postgres. |
 
 - **Operational complexity & cost profile:** Low for teams already running SQL Server / Azure SQL. Cost follows your existing SQL licence or vCore/DTU tier.
-- **Best-fit tier:** **Mid-Market** and **Enterprise** Microsoft estates; SMBs already on Azure SQL.
+- **Best-fit tier:** **Mid-Market** and **Enterprise** Microsoft estates; SMBs already on Azure SQL. (Production ANN: Azure SQL GA; SQL Server 2025 preview — Dec 2026.)
 - **When to skip it:** You are not a SQL Server shop, need preview-free on-prem ANN today, or need search-engine features (facets, BM25 tuning, semantic ranker).
 - **Sources:** [CREATE VECTOR INDEX (Microsoft Learn)](https://learn.microsoft.com/en-us/sql/t-sql/statements/create-vector-index-transact-sql?view=sql-server-ver17) · [Vector search in SQL Server](https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors?view=sql-server-ver17) · [DiskANN GA in Azure SQL](https://devblogs.microsoft.com/azure-sql/diskann-vector-index-search-are-now-generally-available-in-azure-sql/)
 
 ### 6.3 MongoDB Atlas Vector Search
 
-**What it is:** MongoDB is a document (JSON-style) database. **Atlas Vector Search** lets you index embedding fields inside your documents and query them with the `$vectorSearch` aggregation stage, alongside Atlas Search (full-text, based on Lucene).
+**What it is:** MongoDB is a document (JSON-style) database. **Atlas Vector Search** lets you store embeddings inside your documents and search them with the `$vectorSearch` step of a MongoDB query pipeline. It sits alongside Atlas Search, the full-text feature built on Lucene (a popular open-source search library).
 
 **Verified facts (checked Dec 2026):**
 - Since September 2025, **MongoDB Community Edition** includes vector search in **public preview** for self-managed dev/test (via the separate `mongot` process) — not yet production-ready per MongoDB.
@@ -102,7 +103,7 @@ The trade-off: general-purpose databases are rarely the *fastest* or *most featu
 | Very low latency — everything is in memory. | RAM is expensive — large corpora get costly fast. |
 | Excellent for **semantic caching** (reuse answers to similar questions) and short-lived agent/chat memory. | Not ideal as the long-term system of record for documents. |
 | Simple to add if Redis is already in your stack; managed on Azure (Azure Managed Redis), AWS and Redis Cloud. | Persistence/durability settings need care. |
-| Supports hybrid text + vector + filters. | Licensing has changed over time (Redis 8 adds AGPL as an option) — check your legal team's view. |
+| Supports hybrid text + vector + filters. | Licensing has changed over time (Redis 8 adds AGPL — a strict open-source licence — as an option). Ask your legal team. |
 
 - **Operational complexity & cost profile:** Low–Medium. Cost dominated by memory size.
 - **Best-fit tier:** All tiers as a **cache / memory layer**; SMB for small primary indexes.
@@ -111,7 +112,7 @@ The trade-off: general-purpose databases are rarely the *fastest* or *most featu
 
 ### 6.5 YugabyteDB (distributed PostgreSQL-compatible)
 
-**What it is:** YugabyteDB is a distributed SQL database that speaks the PostgreSQL protocol. It supports the **pgvector** extension with a **distributed HNSW index** (`ybhnsw`): each shard keeps its slice of the index and queries fan out in parallel.
+**What it is:** YugabyteDB is a distributed SQL database that speaks the PostgreSQL protocol. It supports the **pgvector** extension with a **distributed HNSW index** (`ybhnsw`). Data is split into **shards** (slices), each shard keeps its own part of the index, and a query runs on all shards in parallel.
 
 | Pros (strengths) | Cons (limitations & watch-outs) |
 |---|---|
@@ -127,10 +128,10 @@ The trade-off: general-purpose databases are rarely the *fastest* or *most featu
 
 ### 6.6 DuckDB (vss extension)
 
-**What it is:** DuckDB is an in-process analytics database ("SQLite for analytics"). Its **`vss`** extension adds HNSW vector indexes for array columns.
+**What it is:** DuckDB is an in-process analytics database ("SQLite for analytics" — it runs inside your program, with no server). Its **`vss`** extension adds HNSW vector indexes for array columns.
 
 **Verified facts (checked Dec 2026):**
-- HNSW persistence in `vss` is **experimental** (`SET hnsw_enable_experimental_persistence = true`); the index must fit in RAM, and DuckDB docs warn against production use because WAL recovery for custom indexes is incomplete.
+- HNSW persistence in `vss` is **experimental** (`SET hnsw_enable_experimental_persistence = true`); the index must fit in RAM, and DuckDB docs warn against production use because crash recovery (the write-ahead log, or WAL, that replays unsaved changes) is incomplete for custom indexes.
 
 | Pros (strengths) | Cons (limitations & watch-outs) |
 |---|---|

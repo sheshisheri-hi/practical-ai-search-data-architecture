@@ -73,7 +73,7 @@ fig,ax=canvas(15,9,"The AI database & data-layer landscape","Five categories use
 cats=[("1. Operational databases\nwith vector support",C["lblue"],C["blue"],"PostgreSQL + pgvector /\npgvectorscale\nSQL Server 2025 / Azure SQL\nMongoDB Atlas  |  Redis\nYugabyteDB\nDuckDB  |  LanceDB\nsqlite-vec","Add AI search to the\ndatabase you already run"),
  ("2. Search-first &\nhybrid engines",C["lteal"],C["teal"],"Azure AI Search\nElasticsearch\nOpenSearch\nTypesense","Keyword + vector +\nranking in one engine"),
  ("3. Purpose-built\nvector databases",C["lpurple"],C["purple"],"Qdrant  |  Milvus / Zilliz\nWeaviate  |  Pinecone\nChroma  |  Vespa\nturbopuffer\n(FAISS = library)","Vectors first; scale,\nfiltering, multi-tenancy"),
- ("4. Federated AI, graph\n& lakehouse",C["lamber"],C["amber"],"MindsDB (query engine)\nNeo4j  |  Microsoft GraphRAG\nDatabricks AI Search\nSnowflake Cortex Search\nDeep Lake","Query data where it lives;\nrelationships; analytics"),
+ ("4. Federated AI, graph\n& lakehouse",C["lamber"],C["amber"],"MindsDB / MindsHub\n(query engine)\nNeo4j  |  Microsoft GraphRAG\nDatabricks AI Search\nSnowflake Cortex Search\nDeep Lake","Query data where it lives;\nrelationships; analytics"),
  ("5. Cloud AI platforms",C["lrose"],C["rose"],"Microsoft Foundry\n(Foundry IQ / Agent Service)\nAmazon Bedrock\nGoogle Vertex AI /\nGemini Enterprise","Models + retrieval +\nagents + governance")]
 w=27; g=1.8
 for i,(t,lf,ec,items,why) in enumerate(cats):
@@ -126,12 +126,12 @@ for i,(t,lf,ec,items) in enumerate(layers):
         box(ax,x+1.5,y,lw-3,hh,it,lf,ec,fs=9.2)
     if i<3: arrow(ax,x+lw+0.4,38,x+lw+lg-0.4,38,C["ink"])
 ax.text(4,1.8,"Cross-cutting: private endpoints / VNet, Key Vault, Azure Monitor + App Insights tracing, evaluation runs, cost budgets.",fontsize=9.5,color=C["muted"])
-save(fig,"05-azure-ai-foundry-architecture.png")
+save(fig,"05-microsoft-foundry-architecture.png")
 
 # 6 tiers
 fig,ax=canvas(15,9.2,"Pick a stack by organization tier","Illustrative planning guide (not hard limits). Start simple; move right only when a real need appears.")
 rows=["Typical document\nscale","Team that runs it","Compliance\npressure","Recommended\nstarting stack","Grow into"]
-tiers=[("Startup / Small SMB",C["lgreen"],C["green"],["Up to ~1M chunks","1-5 engineers,\nno dedicated ops","Low to moderate\n(basic privacy)","PostgreSQL + pgvector\nor Azure SQL vectors;\nLanceDB / Chroma for local","MindsDB to unify\nSaaS sources;\nmanaged Postgres"]),
+tiers=[("Startup / Small SMB",C["lgreen"],C["green"],["Up to ~1M chunks","1-5 engineers,\nno dedicated ops","Low to moderate\n(basic privacy)","PostgreSQL + pgvector\nor Azure SQL vectors;\nLanceDB / sqlite-vec for local","MindsDB to unify\nSaaS sources;\nmanaged Postgres"]),
  ("Mid-Market",C["lblue"],C["blue"],["~1M - 50M chunks,\nmany tenants","Platform team of\n5-20, some SRE","SOC 2, GDPR,\ncustomer contracts","Hybrid engine (Azure AI\nSearch / OpenSearch) or\nQdrant / Weaviate","Reranking, eval CI,\nzero-downtime\nre-indexing"]),
  ("Enterprise / Regulated",C["lpurple"],C["purple"],["50M+ chunks,\nmany domains","Multiple teams,\ncentral platform","HIPAA, SOX, EU AI Act,\nCRA, data residency","Microsoft Foundry +\nAzure AI Search / Cosmos\nDB DiskANN; Milvus at scale","GraphRAG for linked\ndomains; Purview\ngovernance; FinOps"])]
 lx=4; lwid=22; tw=38; tg=2.5; rh=10.5; top=66

@@ -16,15 +16,15 @@ Search engines have decades of features that pure vector stores are still catchi
 
 **Verified facts (checked Dec 2026):**
 - Hybrid queries run keyword and vector searches, merge with RRF, and the semantic ranker can rerank the top ~50 merged results.
-- Document-level access control: ACL fields with Microsoft Entra user/group object IDs, permission filtering using the caller's token, and **Purview sensitivity label** enforcement (preview at time of writing).
+- Document-level access control (ACLs — per-document lists of who may read): permission data from sources such as SharePoint, ADLS Gen2 and Blob storage, or pushed by your own code, is stored with each document as Microsoft Entra user/group IDs and checked against the caller's token. These permission features are **generally available** in REST API `2026-10-01`. **Purview sensitivity label** enforcement and OneLake source permissions are still **preview** (as of Dec 2026).
 - Vector storage quotas are per partition and per tier (e.g., Basic 5 GB, S1 35 GB, S2 150 GB, S3 300 GB, L1 150 GB, L2 300 GB per Microsoft Learn at time of checking).
 
 | Pros (strengths) | Cons (limitations & watch-outs) |
 |---|---|
-| Best-integrated retrieval for Azure: Entra ID, private endpoints, managed identity, Purview, Foundry agents. | Azure-only; you pay per search unit (partitions × replicas) whether busy or idle. |
+| Best-integrated retrieval for Azure: Entra ID, private endpoints, managed identity, Purview, Foundry agents. | Azure-only; you pay per search unit (storage partitions × copies, called replicas) whether busy or idle. |
 | Hybrid + semantic ranker out of the box — strong quality with little tuning. | Vector quota per partition can force you into higher tiers for large corpora — plan with quantization and narrower dimensions. |
 | Indexers and integrated vectorization reduce custom ingestion code. | Semantic ranker and agentic retrieval add per-query cost and latency. |
-| Fully managed: no clusters to patch. | Less low-level control than self-hosted engines; some advanced features are preview. |
+| Fully managed: no clusters to patch. | Less low-level control than self-hosted engines; some features (e.g., Purview label enforcement) are still preview as of Dec 2026. |
 | Agentic retrieval via Foundry IQ for complex questions. |  |
 
 - **Operational complexity & cost profile:** Low (managed). Cost = tier × partitions × replicas + semantic ranker / agentic retrieval usage. Illustrative: small production apps often start on Basic/S1.
@@ -34,15 +34,19 @@ Search engines have decades of features that pure vector stores are still catchi
 
 ### 7.2 Elasticsearch (Elastic)
 
-**What it is:** The best-known open-source-rooted search engine (built on Apache Lucene). It supports BM25, dense vectors (HNSW), **BBQ — Better Binary Quantization** for heavy compression, the `semantic_text` field type that handles chunking and embedding for you, ELSER (Elastic's learned sparse model), and **retrievers** for hybrid search and reranking.
+**What it is:** The best-known search engine with open-source roots. It is built on Apache Lucene, a widely used open-source search library. It supports BM25 and dense vectors (HNSW). It also offers:
+- **BBQ (Better Binary Quantization)** — strong vector compression (see Chapter 3 on quantization).
+- **`semantic_text`** — a field type that chunks and embeds your text for you.
+- **ELSER** — Elastic's own learned *sparse* model (a smarter keyword-style search).
+- **Retrievers** — building blocks for hybrid search and reranking.
 
 **Verified facts (checked Dec 2026):**
 - `semantic_text` with `bbq_hnsw` index options gives large vector compression (vendor docs cite up to ~32×).
-- Elasticsearch is available under AGPL as one licence option, but some advanced features (for example certain hybrid **retrievers such as RRF**) require a paid subscription tier — check the current Elastic subscription matrix.
+- Elasticsearch is available under AGPL (a strict open-source licence) as one option, but some advanced features (for example certain hybrid **retrievers such as RRF**) require a paid subscription tier — check the current Elastic subscription matrix.
 
 | Pros (strengths) | Cons (limitations & watch-outs) |
 |---|---|
-| Mature, battle-tested at huge scale; rich text analysis, aggregations and facets. | Cluster tuning (shards, heap, JVM) needs real skill. |
+| Mature, battle-tested at huge scale; rich text analysis, aggregations and facets. | Cluster tuning (shards, memory settings for the Java runtime) needs real skill. |
 | Strong logging/observability ecosystem (many teams already run it). | Licensing is nuanced; key features may sit behind paid tiers. |
 | Managed on Elastic Cloud (Azure, AWS, GCP) or self-managed. | RAM-heavy for large vector workloads unless you use quantization. |
 | Lots of AI features: semantic_text, ELSER, inference endpoints, reranking. | Can be expensive at scale. |
@@ -89,7 +93,7 @@ Search engines have decades of features that pure vector stores are still catchi
 
 | Option | Licence / delivery | Hybrid + rerank | Security integration | Best tier |
 |---|---|---|---|---|
-| Azure AI Search | Managed (Azure) | Yes: RRF + semantic ranker; agentic retrieval via Foundry IQ | Entra ID, private endpoints, doc-level ACL, Purview labels (preview) | Mid-Market → Enterprise on Azure |
+| Azure AI Search | Managed (Azure) | Yes: RRF + semantic ranker; agentic retrieval via Foundry IQ | Entra ID, private endpoints, doc-level ACL (GA), Purview labels (preview, Dec 2026) | Mid-Market → Enterprise on Azure |
 | Elasticsearch | AGPL / Elastic licence + paid tiers; Elastic Cloud | Yes (some features paid) | Mature RBAC, document/field-level security (paid tiers) | Mid-Market → Enterprise |
 | OpenSearch | Apache 2.0; AWS managed | Yes | Security plugin, fine-grained access control | Mid-Market → Enterprise (AWS) |
 | Typesense | GPL-3.0; Typesense Cloud | Yes (alpha blend) | API keys with scoped filters | SMB |

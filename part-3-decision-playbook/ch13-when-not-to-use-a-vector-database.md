@@ -19,8 +19,8 @@
 
 1. **Plain SQL** — for counts, totals, filters and joins.
 2. **Keyword search / BM25** — for exact terms and compliance search.
-3. **Federated query (e.g., MindsDB)** — to query live systems without copying data.
-4. **Long-context prompting** — for small, stable document sets, simply give the model the documents (watch cost per query).
+3. **Federated query (e.g., MindsDB — one engine that asks many live systems at once)** — to query live systems without copying data.
+4. **Long-context prompting** — for small, stable document sets, simply paste the documents into the model's prompt (a long-context model can read very large prompts; watch the cost per query).
 5. **Existing database + pgvector / SQL vectors** — before adding a new product.
 
 ## 13.3 The 8-point checklist — answer before adding a vector database
@@ -41,7 +41,7 @@ If you answer **"no" to two or more**, pause and use an escape hatch first.
 **Move to a dedicated engine when:**
 - p95 latency or Recall@10 misses targets after reasonable tuning in your current database.
 - Vector queries measurably slow down transactional workloads.
-- RAM cost of HNSW in your database exceeds the cost of a dedicated, compressed or DiskANN-based engine.
+- The RAM cost of HNSW in your database exceeds the cost of a dedicated, compressed or DiskANN-based engine.
 - You need multi-tenant isolation or features your database lacks.
 
 **Move away (or simplify) when:**

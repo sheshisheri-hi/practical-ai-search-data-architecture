@@ -8,17 +8,17 @@
 |---|---|---|
 | **Federated query** | One query engine talks to many live sources (databases, SaaS apps, files) without copying them first. | MindsDB query engine |
 | **Knowledge graph / GraphRAG** | Store facts *and the links between them*, then use those links during retrieval. | Neo4j, Microsoft GraphRAG |
-| **Lakehouse AI search** | Search built into your analytics platform, reading governed tables directly. | Databricks AI Search, Snowflake Cortex Search, Deep Lake |
+| **Lakehouse AI search** | Search built into your analytics platform, reading governed tables directly. (A **lakehouse** is a data platform that mixes a data lake — cheap file storage — with a data warehouse — fast, structured tables.) | Databricks AI Search (formerly Mosaic AI Vector Search), Snowflake Cortex Search, Deep Lake |
 
-## 9.2 Deep dive: MindsDB
+## 9.2 Deep dive: MindsDB (commercial product now called MindsHub)
 
-**What it is (plain English):** MindsDB is an open-source **federated query engine for AI**. You connect it to the systems you already have, such as PostgreSQL, SQL Server, MongoDB, Salesforce, Slack and files. (The project advertises **200+ data sources**.) Then you query all of them through **one SQL dialect** or through an **MCP server**. It adds **Knowledge Bases** for documents, so you can do semantic, keyword and hybrid search and join the results with live structured data.
+**What it is (plain English):** MindsDB is an open-source **federated query engine for AI**. "Federated" means it asks many systems your question and combines the answers, instead of copying all the data into one place first. You connect it to the systems you already have, such as PostgreSQL, SQL Server, MongoDB, Salesforce, Slack and files. (The project advertises **200+ data sources**.) Then you query all of them with **one SQL dialect** or through an **MCP server**. It also adds **Knowledge Bases** for documents, so you can run semantic, keyword and hybrid search and join the results with live structured data.
 
 **MCP (Model Context Protocol)** is an open standard that lets AI agents call tools and data sources in a consistent way — think of it as a "USB-C port for AI tools". MindsDB's MCP server lets an agent list data sources and run queries across them.
 
 **Verified facts (checked Dec 2026):**
 - Knowledge Bases are created with SQL (`CREATE KNOWLEDGE_BASE ...`), with a configurable embedding model, optional reranking model, and a storage backend (e.g., pgvector). Hybrid search can be enabled per query with an `alpha` weight.
-- **Product change to watch:** in 2026 the company rebranded its commercial product as **MindsHub**; public statements say the original open-source **MindsDB query engine continues as a standalone, community-maintained project** (github.com/mindsdb/engine). Factor this into support and roadmap risk.
+- **Naming and product change to watch:** in 2026 the company rebranded its commercial product as **MindsHub**. Public statements say the original open-source **MindsDB query engine continues as a standalone, community-maintained project** (github.com/mindsdb/engine). In this book, **"MindsDB"** means the open-source query engine and **"MindsHub"** means the company's commercial product. Factor this into support and roadmap risk.
 
 **A simple mental model:**
 
@@ -49,16 +49,17 @@ LIMIT 10;
 - **Operational complexity & cost profile:** Low to start (single Docker container); Medium in production (HA, credentials vault, monitoring). Cost = your hosting + model/API calls + any commercial subscription.
 - **Best-fit tier:** ⭐ **Startup / Small SMB** quick wins (unify scattered SaaS + DB data); **Mid-Market** for internal assistants and analytics agents; **Enterprise** for prototypes and departmental use with strong governance around it.
 - **When to skip it:** high-QPS customer-facing search, strict per-user document-level security across many sources, or when a governed lakehouse already holds the data.
+- **Sources:** [MindsDB Query Engine overview (MindsHub)](https://mindshub.ai/mindsdb-query-engine) · [MindsDB is now MindsHub](https://mindshub.ai/blog/mindsdb-is-now-mindshub) · [mindsdb/engine on GitHub](https://github.com/mindsdb/engine)
 
 ## 9.3 Other options in this category
 
 ### 9.4 Neo4j (graph database + vector index)
 
-**What it is:** Neo4j is a **graph database**: it stores things (nodes) and their relationships (edges) — e.g., *Customer → owns → Asset → has → Ticket*. It also has native **vector indexes** and full-text indexes, and the `neo4j-graphrag` Python package offers retrievers that combine vector + full-text search and then **walk the graph** (with Cypher queries) to pull in related context.
+**What it is:** Neo4j is a **graph database**: it stores things (nodes) and their relationships (edges) — e.g., *Customer → owns → Asset → has → Ticket*. It also has native **vector indexes** and full-text indexes. The `neo4j-graphrag` Python package offers retrievers that combine vector and full-text search, then **walk the graph** to pull in related context. (**Cypher** is Neo4j's query language for following links.)
 
 | Pros (strengths) | Cons (limitations & watch-outs) |
 |---|---|
-| Answers relationship questions that pure similarity cannot ("which customers on firmware 3.2 opened safety tickets?"). | You must design and maintain a graph model (an ontology) — real effort. |
+| Answers relationship questions that pure similarity cannot ("which customers on firmware 3.2 opened safety tickets?"). | You must design and maintain a graph model (an **ontology** — the agreed list of thing-types and relationship-types) — real effort. |
 | Hybrid retrieval: vector + keyword + graph traversal in one place. | Building the graph from unstructured text (entity extraction) costs LLM calls and needs quality checks. |
 | Explainable: you can show the path that connected the facts. | Another system to secure and sync. |
 | Managed AuraDB on Azure, AWS and GCP; self-hosted Community/Enterprise. | Enterprise features need a commercial licence. |
@@ -70,7 +71,7 @@ LIMIT 10;
 
 ### 9.5 Microsoft GraphRAG (open-source method + library)
 
-**What it is:** **GraphRAG** is an approach (and an open-source library from Microsoft Research) that uses an LLM to extract entities and relationships from your documents, groups them into **communities**, and writes summaries for each. **Local search** answers questions about specific entities; **global search** answers big-picture questions ("what are the main themes across all 10,000 incident reports?") that normal RAG struggles with.
+**What it is:** **GraphRAG** is an approach (and an open-source library from Microsoft Research). An LLM reads your documents and pulls out **entities** (people, products, places) and the **relationships** between them. It then groups related entities into **communities** and writes a summary for each. **Local search** answers questions about specific entities; **global search** answers big-picture questions ("what are the main themes across all 10,000 incident reports?") that normal RAG struggles with.
 
 **Verified facts (checked Dec 2026):**
 - Indexing is expensive: LLM extraction and community summarisation scale with corpus size.
@@ -90,10 +91,10 @@ LIMIT 10;
 
 ### 9.6 Databricks AI Search (formerly Mosaic AI Vector Search)
 
-**What it is:** Vector, full-text and hybrid search built into the Databricks lakehouse. A **Delta Sync index** stays in sync with a Delta table governed by **Unity Catalog**, so permissions, lineage and data quality follow the data.
+**What it is:** Vector, full-text and hybrid search built into the Databricks lakehouse. A **Delta Sync index** stays in sync with a Delta table (Databricks' table format). The table is governed by **Unity Catalog** (Databricks' central place for permissions and data tracking), so permissions and lineage (where the data came from) follow the data.
 
 **Verified facts (checked Dec 2026):**
-- Renamed from Mosaic AI Vector Search to **Databricks AI Search** (June 2026, per Databricks).
+- Renamed from Mosaic AI Vector Search to **Databricks AI Search** (June 2026, per Databricks). Older blogs and docs still use the old name.
 - Storage-optimized endpoints support large indexes; they use triggered (not continuous) sync.
 
 | Pros (strengths) | Cons (limitations & watch-outs) |
@@ -124,7 +125,7 @@ LIMIT 10;
 
 ### 9.8 Deep Lake (Activeloop)
 
-**What it is:** An object-storage-native **multimodal** database for AI (images, video, text, embeddings, tensors). Deep Lake 4.x supports vector, BM25 and hybrid search with its own query language (TQL), and is often used to stream training data to ML models.
+**What it is:** An object-storage-native **multimodal** database for AI (images, video, text, embeddings, tensors). Deep Lake 4.x supports vector, BM25 and hybrid search with its own query language (TQL, the Tensor Query Language), and is often used to stream training data to ML models.
 
 | Pros (strengths) | Cons (limitations & watch-outs) |
 |---|---|
@@ -141,14 +142,16 @@ LIMIT 10;
 
 ```mermaid
 flowchart TD
-    A[What is the main need?] --> B{Data spread across<br/>many live systems?}
-    B -- Yes --> M[Federated query engine<br/>e.g. MindsDB]
-    B -- No --> C{Questions depend on<br/>relationships between things?}
-    C -- Yes --> G[Knowledge graph<br/>Neo4j or GraphRAG]
-    C -- No --> D{Data already governed in<br/>Databricks or Snowflake?}
-    D -- Yes --> L[Lakehouse AI search<br/>Databricks AI Search or Cortex Search]
-    D -- No --> H[Go back to Categories 1-3:<br/>hybrid search is probably enough]
+    A["What is the main need?"] --> B{"Data spread across<br/>many live systems?"}
+    B -->|Yes| M["Federated query engine<br/>(e.g. MindsDB)"]
+    B -->|No| C{"Questions depend on<br/>relationships between things?"}
+    C -->|Yes| G["Knowledge graph<br/>(Neo4j or GraphRAG)"]
+    C -->|No| D{"Data already governed in<br/>Databricks or Snowflake?"}
+    D -->|Yes| L["Lakehouse AI search<br/>(Databricks AI Search or Cortex Search)"]
+    D -->|No| H["Go back to Categories 1-3:<br/>hybrid search is probably enough"]
 ```
+
+*Figure 9.2 — Choosing inside Category 4 (original Mermaid diagram).*
 
 ## Takeaways for architects
 

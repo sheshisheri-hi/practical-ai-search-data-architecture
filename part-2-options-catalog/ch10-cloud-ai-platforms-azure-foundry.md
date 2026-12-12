@@ -14,42 +14,42 @@ A cloud AI platform is a **managed toolbox** that usually includes:
 
 ## 10.2 A naming note (to avoid confusion)
 
-Microsoft renamed **Azure AI Foundry** to **Microsoft Foundry** (announced at Ignite, November 2025). It is the same unified platform; you will see both names in blogs and docs. Its parts include **Foundry Models**, **Foundry Agent Service**, **Foundry Tools**, and **Foundry IQ** (knowledge bases powered by Azure AI Search). This book uses "Microsoft Foundry" and mentions the old name where helpful.
+**Microsoft Foundry (formerly Azure AI Foundry)** — Microsoft renamed the platform at Ignite in November 2025. It is the same unified platform; you will see both names in blogs and docs, and the retrieval service is now often labelled "Foundry IQ (Azure AI Search)" in Microsoft Learn. Its parts include **Foundry Models**, **Foundry Agent Service**, **Foundry Tools**, and **Foundry IQ** (knowledge bases powered by Azure AI Search). This book uses "Microsoft Foundry" and mentions the old name where helpful.
 
 ## 10.3 Deep dive: Microsoft Foundry for retrieval
 
-![Microsoft Foundry retrieval and security architecture](../assets/images/05-azure-ai-foundry-architecture.png)
+![Microsoft Foundry retrieval and security architecture](../assets/images/05-microsoft-foundry-architecture.png)
 
-*Figure 10.1 — Simplified retrieval and security view (original illustration; not an official Microsoft diagram).*
+*Figure 10.1 — Simplified Microsoft Foundry (formerly Azure AI Foundry) retrieval and security view (original illustration; not an official Microsoft diagram).*
 
 ### Layer 1 — Data sources
-SharePoint, OneLake/Fabric, Blob/ADLS files, Azure SQL, Cosmos DB, and SaaS/APIs. Azure AI Search **indexers** can pull from many of these on a schedule.
+SharePoint, OneLake/Fabric (Microsoft's analytics data lake), Blob/ADLS files (ADLS = Azure Data Lake Storage), Azure SQL, Cosmos DB, and SaaS/APIs. Azure AI Search **indexers** (built-in crawlers) can pull from many of these on a schedule.
 
 ### Layer 2 — Retrieval stores (pick one or combine)
 | Store | Plain-English role | Choose it when |
 |---|---|---|
 | **Azure AI Search / Foundry IQ** | Managed hybrid search (BM25 + vectors + RRF) with **semantic ranker**, integrated vectorization, and **agentic retrieval** through knowledge bases that agents call (including via an MCP endpoint). | Default for document RAG and enterprise search on Azure. |
-| **Azure Cosmos DB for NoSQL** | Operational JSON database with **DiskANN** vector index (GA since late 2024), full-text and hybrid search (GA 2025). | App data, chat history and agent memory that also need vector search at global scale. |
+| **Azure Cosmos DB for NoSQL** | Operational JSON database with **DiskANN** vector index (GA since late 2024), full-text and hybrid search (GA 2025). *Filtered* vector search with DiskANN was announced as a **preview** optimisation in 2025 — check its status before you depend on it (Dec 2026). | App data, chat history and agent memory that also need vector search at global scale. |
 | **Azure Database for PostgreSQL** | Managed Postgres with `vector`, `pg_diskann` and `azure_ai` (call Foundry/Azure OpenAI models from SQL). | Relational apps; SMB-style "one database" design inside Azure. |
-| **Azure SQL / SQL Server 2025** | Native `VECTOR` type and DiskANN index (see Chapter 6 for GA/preview status). | Existing SQL Server estates. |
+| **Azure SQL / SQL Server 2025** | Native `VECTOR` type and DiskANN index. Index is **GA in Azure SQL Database**, **preview in SQL Server 2025** (Dec 2026; see Chapter 6). | Existing SQL Server estates. |
 
 ### Layer 3 — Identity & governance
-- **Microsoft Entra ID**: users, groups and **managed identities** (passwordless service-to-service access). Use **RBAC** on every resource and avoid API keys in production.
-- **Document-level access**: Azure AI Search can filter results using Entra user/group IDs from the caller's token, and enforce **Purview sensitivity labels** (preview features at time of writing).
-- **Microsoft Purview**: data classification, sensitivity labels, DLP, and **Data Security Posture Management (DSPM) for AI** covering Foundry agents.
-- **Network**: private endpoints, VNet integration, disabling public network access.
-- **Safety**: Azure AI Content Safety / prompt shields to detect prompt-injection attempts.
+- **Microsoft Entra ID**: Microsoft's identity service for users, groups and **managed identities** (identities for apps, so services can talk to each other without stored passwords). Use **RBAC** (role-based access control) on every resource and avoid API keys in production.
+- **Document-level access**: Azure AI Search can filter results using Entra user/group IDs from the caller's token. This is generally available for common sources (SharePoint, ADLS Gen2, Blob RBAC, pushed ACLs). Enforcing **Purview sensitivity labels** at query time is still a **preview** feature (Dec 2026).
+- **Microsoft Purview**: Microsoft's data-governance suite — data classification, sensitivity labels, **DLP** (data-loss prevention: rules that stop sensitive data leaking out), and **DSPM for AI** (Data Security Posture Management — a view of where sensitive data meets AI apps, including Foundry agents).
+- **Network**: private endpoints (a private address for a cloud service inside your own virtual network, or **VNet**), VNet integration, and switching off public network access.
+- **Safety**: Azure AI Content Safety and prompt shields, which help detect **prompt-injection** attempts (hidden instructions in text that try to hijack the AI).
 
 ### Layer 4 — Models & agents
 - **Foundry Models**: deploy chat and embedding models (OpenAI models and many others) with quotas and regional choices.
-- **Foundry Agent Service**: hosted agents with tools (search, code, functions, **MCP** servers), conversation state, and tracing.
+- **Foundry Agent Service**: hosted agents (LLMs that can plan and use tools) with tools such as search, code, functions and **MCP** servers (Model Context Protocol — a standard way for agents to call tools), plus conversation state and tracing.
 - **Evaluation & observability**: built-in evaluators and tracing into Azure Monitor / Application Insights.
 
 ### Pros, cons and fit
 
 | Pros (strengths) | Cons (limitations & watch-outs) |
 |---|---|
-| Deepest integration with Microsoft 365, Entra ID, Purview and Defender — security is "native", not bolted on. | Many moving parts and fast-changing names/features; some key features are preview. |
+| Deepest integration with Microsoft 365, Entra ID, Purview and Defender — security is "native", not bolted on. | Many moving parts and fast-changing names/features; some key features are still preview (for example Purview label enforcement in Azure AI Search, Dec 2026). |
 | Managed hybrid + semantic ranker + agentic retrieval with little custom code. | Per-unit pricing across several services; agentic retrieval and reranking add per-query cost. |
 | Strong enterprise compliance posture and regional choices for data residency. | Azure lock-in at the platform layer (mitigate with open formats and an app-level retrieval interface). |
 | One vendor for models, data, security and support. | Model quotas and regional availability can constrain rollouts. |
@@ -76,7 +76,7 @@ SharePoint, OneLake/Fabric, Blob/ADLS files, Azure SQL, Cosmos DB, and SaaS/APIs
 - **Pick the platform your identity and data already live in.** Security integration beats small feature differences.
 - **Keep a thin retrieval interface in your app** so you can swap stores (Chapter 14 ADR).
 - **Treat preview features as roadmap, not foundation**, for regulated production.
-- **Infrastructure as Code (Bicep/Terraform) from day one** — Foundry setups have many resources and permissions.
+- **Use Infrastructure as Code (IaC — describing your cloud setup in files, with Bicep or Terraform) from day one.** Foundry setups have many resources and permissions.
 
 ## Sources checked (Dec 2026)
 - [Microsoft Foundry: What is Foundry IQ?](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/what-is-foundry-iq)
